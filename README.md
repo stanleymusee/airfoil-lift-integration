@@ -1,26 +1,34 @@
-# Airfoil Lift Integration in Python
+# Airfoil Lift Integration
 
-How does the resolution of a pressure distribution affect the calculated lift? This project integrates a synthetic pressure distribution along an airfoil chord and compares the numerical result with an exact answer.
+How many points along an airfoil chord do you need to get a good estimate of lift? This small Python project looks at what happens to the error as you divide the chord into smaller intervals.
 
-## Run the example
+## Try it
 
-Use Python 3.9 or later. No third-party packages are required.
+All you need is Python 3.9 or later.
 
 ```bash
 python lift.py
 python lift.py --panels 16
 ```
 
-With the default settings, the error falls from 0.015625 at 8 panels to 0.00390625 at 16 panels. Doubling the number of panels reduces the error by a factor of four.
+The first command starts with 8 panels and doubles the count three times. The second starts with 16. The output shows the lift coefficient, its absolute error and how quickly the error falls.
 
-## Model and exact check
+## What the script calculates
 
-Let `s = x/c` denote the position along the chord. For a two-dimensional section, the chordwise integral of the lower minus upper pressure coefficients gives the normal pressure-force coefficient. At zero angle of attack, that normal direction is the lift direction. This example considers pressure forces only.
+At zero angle of attack, the lift coefficient due to pressure is the integral along the chord of the lower-surface pressure coefficient minus the upper-surface pressure coefficient. Here, `s = x/c` is the position along the chord, from 0 at the leading edge to 1 at the trailing edge.
 
-The synthetic difference is `6s(1 - s)` for `0 ≤ s ≤ 1`. Its antiderivative is `3s² - 2s³`, so the exact lift coefficient is 1. The script divides the chord into equal panels and uses the composite trapezoidal rule. For consecutive grids, it estimates the order as `log2(coarse_error / fine_error)`. The error ratio of four corresponds to second-order convergence.
+The example uses `6s(1 - s)` for the pressure difference. Its antiderivative is `3s² - 2s³`, so the exact lift coefficient is 1. The Python script estimates that integral using the composite trapezoidal rule.
 
-The example verifies the integration against an analytic result. The synthetic pressure curve does not represent a particular airfoil or an ANSYS Fluent result. This study measures integration error for a known curve. A CFD mesh study would also need to account for how the computed pressures change with mesh refinement.
+## What happens when the panel count doubles
 
-## A first extension
+| Panels | Lift coefficient | Absolute error |
+| ---: | ---: | ---: |
+| 8 | 0.984375 | 0.015625 |
+| 16 | 0.996094 | 0.00390625 |
+| 32 | 0.999023 | 0.0009765625 |
 
-Add composite Simpson's rule, then compare it with the trapezoidal rule on the same grids. Predict the result before running the code. Why should a rule that integrates polynomials up to degree three exactly recover the lift for this quadratic pressure curve?
+Each time the panel count doubles, the error drops to a quarter of its previous value. That is the second-order convergence expected from the trapezoidal rule for this curve.
+
+The pressure curve is synthetic and was chosen because its integral can be checked by hand. In a CFD mesh study, the pressure distribution can also change as the mesh is refined.
+
+A natural follow-up would be to try Simpson’s rule. Because the pressure curve is quadratic, Simpson’s rule should recover the exact integral up to rounding error.
